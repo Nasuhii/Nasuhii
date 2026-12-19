@@ -1,0 +1,38 @@
+name: Update TryHackMe Badge
+
+on:
+  schedule:
+    # Updates daily at 03:00 UTC
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  update-thm-badge:
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Fetch TryHackMe Badge Image
+        # Replace YOUR_THM_USER_ID with your numeric TryHackMe user ID from:
+        # https://tryhackme.com/manage-account/public-profile
+        run: |
+          mkdir -p assets
+          THM_ID="${{ vars.THM_USER_ID }}"
+          if [ -n "$THM_ID" ]; then
+            curl -fsSL "https://tryhackme-badges.s3.amazonaws.com/${THM_ID}.png" -o assets/thm-badge.png || true
+          else
+            echo "Set repository variable THM_USER_ID to enable automatic TryHackMe badge sync."
+          fi
+
+      - name: Commit updated badge
+        run: |
+          if [ -f assets/thm-badge.png ] && [ -n "$(git status --porcelain assets/thm-badge.png)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add assets/thm-badge.png
+            git commit -m "chore: update TryHackMe badge"
+            git push
+          fi
